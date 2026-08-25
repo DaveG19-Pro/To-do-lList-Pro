@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3b82f6">
+    <title>To-Do List Pro — Gestionnaire de Tâches & Productivité</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+    <!-- Librairie Confetti pour célébrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+    <!-- En-tête Global avec Thème et Outils Rapides -->
+    <header class="app-top-bar" role="banner">
+        <div class="top-bar-left">
+            <span class="app-logo">✨ <strong>ToDo Pro</strong></span>
+        </div>
+        <div class="top-bar-right">
+            <!-- Boutons d'outils supérieurs -->
+            <button id="pwa-install-btn" class="icon-tool-btn hidden" title="Installer l'application sur votre appareil" aria-label="Installer l'application">
+                📲 <span class="btn-label">Installer</span>
+            </button>
+            <button id="pomodoro-btn" class="icon-tool-btn" title="Minuteur Pomodoro (Raccourci: P)" aria-label="Ouvrir le minuteur Pomodoro">
+                🍅 <span class="btn-label" id="pomodoro-timer-badge">25:00</span>
+            </button>
+            <button id="stats-btn" class="icon-tool-btn" title="Statistiques & Séries (Streaks)" aria-label="Voir les statistiques">
+                🔥 <span class="btn-label" id="streak-counter-badge">0 j</span>
+            </button>
+            <button id="data-btn" class="icon-tool-btn" title="Sauvegarde & Export/Import" aria-label="Exporter ou importer les données">
+                💾
+            </button>
+            <button id="notify-btn" class="icon-tool-btn" title="Activer les rappels d'échéance" aria-label="Activer les notifications">
+                🔔
+            </button>
+            <button id="shortcuts-btn" class="icon-tool-btn" title="Raccourcis clavier (?)" aria-label="Voir les raccourcis clavier">
+                ⌨️
+            </button>
+            
+            <!-- Interrupteur Mode Sombre / Clair -->
+            <button id="theme-toggle" class="theme-toggle-btn" aria-label="Basculer entre mode clair et sombre" title="Changer de thème">
+                <span class="theme-icon light-icon" aria-hidden="true">☀️</span>
+                <span class="theme-icon dark-icon" aria-hidden="true">🌙</span>
+                <span class="theme-toggle-ball"></span>
+            </button>
+        </div>
+    </header>
+
+    <main class="container" role="main">
+        <!-- Barre de sélection des Listes / Projets -->
+        <nav class="project-tabs-nav" aria-label="Navigation des projets">
+            <div class="project-tabs-scroll" id="project-tabs">
+                <!-- Les onglets de projet sont injectés dynamiquement ici -->
+            </div>
+            <button id="add-project-btn" class="btn-add-project" title="Créer une nouvelle liste / projet" aria-label="Ajouter une nouvelle liste">
+                <span>+</span> Nouvelle liste
+            </button>
+        </nav>
+
+        <!-- Titre & Progression de la liste active -->
+        <section class="header-section">
+            <div class="header-title">
+                <h1 id="current-list-title">Mes Tâches</h1>
+                <p class="subtitle" id="current-list-subtitle">Organisez votre quotidien avec efficacité</p>
+            </div>
+            
+            <!-- Barre de progression -->
+            <div class="progress-card" aria-label="Progression des tâches">
+                <div class="progress-header">
+                    <span class="progress-title">Progression de la liste</span>
+                    <span id="progress-text" class="progress-percentage">0% complété</span>
+                </div>
+                <div class="progress-bar-bg" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" id="progress-aria">
+                    <div class="progress-bar-fill" id="progress-bar"></div>
+                </div>
+                <div class="progress-meta">
+                    <span id="progress-details">0 sur 0 tâche terminée</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Barre de recherche instantanée -->
+        <div class="search-box-wrapper">
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="search" id="search-input" placeholder="Rechercher une tâche (Raccourci: /)..." aria-label="Rechercher une tâche">
+                <span class="search-badge">/</span>
+            </div>
+        </div>
+
+        <!-- Formulaire d'ajout de tâche -->
+        <form id="task-form" aria-label="Ajouter une nouvelle tâche">
+            <div class="form-grid">
+                <div class="input-wrapper task-input-wrapper">
+                    <input 
+                        type="text" 
+                        id="task-input" 
+                        placeholder="Que devez-vous accomplir ? (Raccourci: N)" 
+                        autocomplete="off" 
+                        required
+                    >
+                    <button type="button" id="voice-btn" class="voice-input-btn" title="Dicter la tâche à la voix" aria-label="Dictée vocale">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                            <line x1="12" y1="19" x2="12" y2="23"></line>
+                            <line x1="8" y1="23" x2="16" y2="23"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="input-wrapper date-wrapper">
+                        <input type="date" id="task-date" title="Date d'échéance optionnelle">
+                    </div>
+                    <div class="input-wrapper category-wrapper">
+                        <select id="task-category" title="Choisir une catégorie">
+                            <option value="Travail">💼 Travail</option>
+                            <option value="Personnel">🏠 Personnel</option>
+                            <option value="Urgent">⚠️ Urgent</option>
+                        </select>
+                    </div>
+                    <div class="input-wrapper priority-wrapper">
+                        <select id="task-priority" title="Niveau de priorité">
+                            <option value="medium">🟡 Moyenne</option>
+                            <option value="high">🔴 Haute</option>
+                            <option value="low">🟢 Basse</option>
+                        </select>
+                    </div>
+                    <button type="submit" id="add-btn" class="btn-primary" aria-label="Ajouter la tâche">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        <span>Ajouter</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Filtres et Options de Tri -->
+        <section class="controls-section" aria-label="Filtres et options de tri">
+            <div class="filter-group status-filters" id="status-filters" role="tablist" aria-label="Filtrer par statut">
+                <button class="filter-btn active" data-filter="all" role="tab" aria-selected="true">Toutes</button>
+                <button class="filter-btn" data-filter="active" role="tab" aria-selected="false">Actives</button>
+                <button class="filter-btn" data-filter="completed" role="tab" aria-selected="false">Complétées</button>
+            </div>
+
+            <div class="sub-controls">
+                <div class="category-filters" id="category-filters" aria-label="Filtrer par tag">
+                    <button class="tag-filter-btn active" data-category="all">Tous les tags</button>
+                    <button class="tag-filter-btn" data-category="Travail">💼 Travail</button>
+                    <button class="tag-filter-btn" data-category="Personnel">🏠 Personnel</button>
+                    <button class="tag-filter-btn" data-category="Urgent">⚠️ Urgent</button>
+                </div>
+                <div class="action-buttons-group">
+                    <button id="sort-urgency-btn" class="sort-btn" title="Trier par date d'échéance et priorité">
+                        <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 6h18M6 12h12m-9 6h6"></path>
+                        </svg>
+                        <span>Trier par urgence</span>
+                    </button>
+                    <button id="print-btn" class="sort-btn" title="Imprimer la liste">
+                        🖨️ <span>Imprimer</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Empty State illustré et dynamique -->
+        <div id="empty-state" class="empty-state hidden" aria-live="polite">
+            <div class="empty-illustration-container" id="empty-illustration">
+                <!-- SVG inséré dynamiquement par JS -->
+            </div>
+            <h3 id="empty-title">Votre journée est libre !</h3>
+            <p id="empty-subtitle">Profitez de votre temps libre ou ajoutez de nouveaux objectifs.</p>
+        </div>
+
+        <!-- Liste des tâches -->
+        <ul id="task-list" class="task-list" aria-label="Liste des tâches" aria-live="polite">
+            <!-- Tâches injectées dynamiquement -->
+        </ul>
+
+        <!-- Pied de page avec compteurs et nettoyage -->
+        <footer>
+            <div class="footer-stats">
+                <span id="task-counter">0 tâche restante</span>
+            </div>
+            <div class="footer-actions">
+                <button id="clear-completed-btn" class="footer-btn btn-danger-ghost hidden" title="Supprimer les tâches terminées de la liste">
+                    🧹 Nettoyer terminées
+                </button>
+                <button id="clear-all-btn" class="footer-btn btn-danger-ghost hidden" title="Supprimer toutes les tâches de cette liste">
+                    🗑️ Tout effacer
+                </button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ==========================================
+         MODALES ET VOLETS INTERACTIFS
+         ========================================== -->
+
+    <!-- 1. Modale Pomodoro -->
+    <div id="pomodoro-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pomodoro-title">
+        <div class="modal-card pomodoro-card">
+            <div class="modal-header">
+                <h3 id="pomodoro-title">🍅 Focus Pomodoro</h3>
+                <button class="modal-close-btn" data-close="pomodoro-modal" aria-label="Fermer">✕</button>
+            </div>
+            <div class="pomodoro-modes">
+                <button class="pomo-mode-btn active" data-mode="work">Travail (25m)</button>
+                <button class="pomo-mode-btn" data-mode="shortBreak">Pause courte (5m)</button>
+                <button class="pomo-mode-btn" data-mode="longBreak">Pause longue (15m)</button>
+            </div>
+            <div class="pomodoro-display">
+                <span id="pomo-time">25:00</span>
+            </div>
+            <div class="pomodoro-task-target" id="pomo-task-name">
+                Sélectionnez ou concentrez-vous sur vos tâches actives
+            </div>
+            <div class="pomodoro-actions">
+                <button id="pomo-start-btn" class="btn-primary">Démarrer</button>
+                <button id="pomo-reset-btn" class="sort-btn">Réinitialiser</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Modale Statistiques & Séries (Streaks) -->
+    <div id="stats-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+        <div class="modal-card stats-card">
+            <div class="modal-header">
+                <h3 id="stats-title">📊 Vos Statistiques de Productivité</h3>
+                <button class="modal-close-btn" data-close="stats-modal" aria-label="Fermer">✕</button>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="stat-number" id="stat-streak">0 🔥</span>
+                    <span class="stat-label">Série de jours consécutifs</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-number" id="stat-total-completed">0</span>
+                    <span class="stat-label">Tâches accomplies au total</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-number" id="stat-completion-rate">0%</span>
+                    <span class="stat-label">Taux d'accomplissement global</span>
+                </div>
+            </div>
+            <div class="stats-history-section">
+                <h4>Activité des 7 derniers jours</h4>
+                <div class="streak-bars" id="streak-bars-container">
+                    <!-- Barres générées dynamiquement -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Modale Sauvegarde, Export & Import -->
+    <div id="data-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="data-title">
+        <div class="modal-card data-card">
+            <div class="modal-header">
+                <h3 id="data-title">💾 Données & Sauvegarde</h3>
+                <button class="modal-close-btn" data-close="data-modal" aria-label="Fermer">✕</button>
+            </div>
+            <p class="data-intro">Exportez vos tâches pour les sauvegarder ou importez un fichier JSON depuis un autre appareil.</p>
+            
+            <div class="export-actions">
+                <h4>Exporter :</h4>
+                <div class="export-btn-group">
+                    <button id="export-json-btn" class="export-btn">📄 JSON (Complet)</button>
+                    <button id="export-csv-btn" class="export-btn">📊 CSV (Tableur)</button>
+                    <button id="export-md-btn" class="export-btn">📝 Markdown</button>
+                </div>
+            </div>
+
+            <div class="import-actions">
+                <h4>Importer un fichier JSON :</h4>
+                <label class="import-file-label" for="import-file-input">
+                    📂 Choisir un fichier JSON
+                    <input type="file" id="import-file-input" accept=".json" class="sr-only">
+                </label>
+                <span id="import-status" class="import-status"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Modale Raccourcis Clavier -->
+    <div id="shortcuts-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+        <div class="modal-card shortcuts-card">
+            <div class="modal-header">
+                <h3 id="shortcuts-title">⌨️ Raccourcis Clavier</h3>
+                <button class="modal-close-btn" data-close="shortcuts-modal" aria-label="Fermer">✕</button>
+            </div>
+            <ul class="shortcuts-list">
+                <li><kbd>/</kbd> <span>Rechercher une tâche en direct</span></li>
+                <li><kbd>N</kbd> <span>Ajouter une nouvelle tâche</span></li>
+                <li><kbd>P</kbd> <span>Ouvrir / Fermer le Pomodoro</span></li>
+                <li><kbd>S</kbd> <span>Ouvrir les statistiques & séries</span></li>
+                <li><kbd>Échap</kbd> <span>Fermer les modales ouvertes</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Toast de notification interne -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
